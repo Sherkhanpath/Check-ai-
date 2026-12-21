@@ -6,13 +6,14 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
+import { PRODUCT_NAME, PRODUCT_TAGLINE } from "@/lib/brand";
 
 export default function LoginPage() {
   const { login } = useAuth();
   const [busy, setBusy] = useState(false);
   return (
     <>
-      <PageHeader title="Sign in" sub="Use your RealityCheck AI account." />
+      <PageHeader title="Sign in" sub={`Use your ${PRODUCT_NAME} account. ${PRODUCT_TAGLINE}.`} />
       <form
         className="card space-y-5 max-w-lg"
         onSubmit={async (event) => {

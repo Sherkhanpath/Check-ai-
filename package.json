@@ -1,5 +1,5 @@
 {
-  "name": "brd-compare",
+  "name": "synmole",
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",

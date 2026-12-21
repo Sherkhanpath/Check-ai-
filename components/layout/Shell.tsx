@@ -25,6 +25,7 @@ import { Button } from "../ui/button";
 import { projectService, reportService } from "@/services";
 import type { Project } from "@/types";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import { PRODUCT_NAME, PRODUCT_TAGLINE } from "@/lib/brand";
 const nav = [
   ["Dashboard", "dashboard", LayoutDashboard],
   ["AI Chat", "chat", MessageSquare],
@@ -78,9 +79,10 @@ function ShellInner({ children }: { children: React.ReactNode }) {
             <Files size={22} />
           </span>
           {!compact && (
-            <strong className="text-lg tracking-tight">
-              BRD Compare <b className="text-indigo-500">AI</b>
-            </strong>
+            <div className="min-w-0">
+              <strong className="block text-lg tracking-tight">{PRODUCT_NAME}</strong>
+              <span className="muted block truncate text-[11px]">{PRODUCT_TAGLINE}</span>
+            </div>
           )}
           {mobile && (
             <button

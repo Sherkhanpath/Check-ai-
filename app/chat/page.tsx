@@ -28,6 +28,7 @@ import { ApiError } from "@/lib/api";
 import { chatService, streamChat } from "@/lib/chat";
 import { projectService } from "@/services";
 import type { Project } from "@/types";
+import { PRODUCT_NAME, PRODUCT_TAGLINE } from "@/lib/brand";
 import type {
   ChatCitation,
   ChatConversation,
@@ -533,8 +534,8 @@ export default function ChatPage() {
           {empty ? (
             <div className="space-y-5 py-6">
               <div>
-                <h2>RealityCheck AI</h2>
-                <p>Understand your requirements. Investigate your implementation. Verify what your software actually delivers.</p>
+                <h2>{PRODUCT_NAME}</h2>
+                <p>{PRODUCT_TAGLINE}</p>
                 <p>Ask questions about your project, BRD, requirements, source code, implementation evidence, and analysis results.</p>
               </div>
               {!projectId && <p>Project-specific questions require a project selection.</p>}

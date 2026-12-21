@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
+import { PRODUCT_NAME, PRODUCT_TAGLINE } from "@/lib/brand";
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -14,7 +15,7 @@ export default function RegisterPage() {
     <>
       <PageHeader
         title="Create account"
-        sub="A personal workspace is created with your account."
+        sub={`Create your ${PRODUCT_NAME} account. ${PRODUCT_TAGLINE}.`}
       />
       <form
         className="card space-y-5 max-w-lg"

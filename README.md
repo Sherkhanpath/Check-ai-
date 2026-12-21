@@ -1,6 +1,8 @@
-# BRD Compare AI
+# synmole
 
-Next.js frontend for RealityCheck AI. The UI talks only to the main FastAPI backend. It does not call the AI service and it does not use fixture data for product records.
+Prove requirements in code.
+
+Next.js frontend for synmole. The UI talks only to the main FastAPI backend. It does not call the AI service and it does not use fixture data for product records.
 
 ## Setup
 
