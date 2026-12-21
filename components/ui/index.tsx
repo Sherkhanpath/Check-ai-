@@ -19,7 +19,11 @@ export function PageHeader({
     </div>
   );
 }
-export function StatusBadge({ value }: { value: Status | "Completed" }) {
+export function StatusBadge({
+  value,
+}: {
+  value: Status | "Completed" | string;
+}) {
   return (
     <span className={"badge " + value}>
       <i />

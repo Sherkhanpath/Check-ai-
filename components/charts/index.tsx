@@ -115,7 +115,7 @@ export function Breakdown({
           <svg viewBox="0 0 120 120">
             {counts.map((n, i) => {
               const start = offset;
-              offset += (100 * n) / total;
+              offset += total ? (100 * n) / total : 0;
               return (
                 <circle
                   key={i}
@@ -128,7 +128,7 @@ export function Breakdown({
                   transform="rotate(-90 60 60)"
                   pathLength="100"
                   strokeDasharray={
-                    Math.max(0, (100 * n) / total - 0.8) + " 100"
+                    Math.max(0, (total ? (100 * n) / total : 0) - 0.8) + " 100"
                   }
                   strokeDashoffset={-start}
                 />

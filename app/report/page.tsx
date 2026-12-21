@@ -10,23 +10,40 @@ import { reportService } from "@/services";
 import { useData } from "@/hooks/useData";
 const load = () => reportService.get("latest");
 export default function ReportPage() {
-  const data = useData(load),
+  const { data, loading, error } = useData(load),
     { controls, rows, status, setStatus } = useFilters(data?.items ?? [], true);
-  if (!data) return <Loading />;
+  if (loading) return <Loading />;
+  if (error || !data)
+    return (
+      <section className="card">
+        <h1>Report unavailable</h1>
+        <p>{error || "No completed analysis is available yet."}</p>
+      </section>
+    );
   const { run, items, modules, gaps, summary } = data;
   return (
     <>
       <PageHeader
         title="Comparison Report"
-        sub={[run.project.name, run.brd, date(run.date)].join(" · ")}
+        sub={[run.project.name, run.brd || run.documentId, date(run.date)].join(" · ")}
       >
         <Button
-          onClick={() =>
-            toast.info("Export preview only. No file was generated.")
-          }
+          onClick={async () => {
+            try {
+              const blob = await reportService.exportJson(run.id);
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement("a");
+              link.href = url;
+              link.download = `report-${run.id}.json`;
+              link.click();
+              URL.revokeObjectURL(url);
+            } catch {
+              toast.error("JSON export failed. PDF export is not implemented.");
+            }
+          }}
         >
           <Download size={16} />
-          Export Report
+          Export JSON
         </Button>
       </PageHeader>
       <section className="card space-y-4">
@@ -37,6 +54,7 @@ export default function ReportPage() {
           <h2>BRD Analysis Summary</h2>
         </div>
         <p>{summary}</p>
+        <p className="muted">PDF export is not implemented.</p>
         <div className="grid sm:grid-cols-2 gap-6">
           <div>
             <h3>Key gaps</h3>

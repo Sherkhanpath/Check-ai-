@@ -19,88 +19,30 @@ import { useData } from "@/hooks/useData";
 import { Loading, StatusBadge } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { statuses, colors, date } from "@/lib/utils";
-const load = () =>
-  Promise.all([reportService.get("latest"), reportService.list()]);
+
+const load = () => reportService.dashboard();
+
 export default function Dashboard() {
-  const data = useData(load);
-  if (!data) return <Loading />;
-  const [{ items, modules, run }, runs] = data,
-    counts = statuses.map((s) => items.filter((r) => r.status === s).length);
+  const { data, loading, error } = useData(load);
+  if (loading) return <Loading />;
+  if (error || !data)
+    return (
+      <section className="card">
+        <h1>Dashboard unavailable</h1>
+        <p>{error || "Unable to load workspace data."}</p>
+      </section>
+    );
+  const counts = statuses.map((label) => {
+    const key =
+      label === "Needs review"
+        ? "NEEDS_REVIEW"
+        : label.toUpperCase().replace(" ", "_");
+    return data.status_counts[key] || 0;
+  });
+  const total = counts.reduce((sum, value) => sum + value, 0);
   return (
     <>
       <section className="hero relative overflow-hidden rounded-2xl text-white py-7 px-6 sm:px-8">
-        <svg
-          className="absolute right-0 top-0 h-full -z-10 opacity-20 sm:opacity-100"
-          viewBox="0 0 650 190"
-          fill="none"
-        >
-          {Array.from({ length: 29 }, (_, i) => (
-            <path
-              key={i}
-              d={
-                "M0 205 Q220 " +
-                (180 - i * 7) +
-                " 390 " +
-                (126 + i * 4) +
-                " T710 " +
-                (-40 + i * 7)
-              }
-              stroke="white"
-              opacity=".16"
-            />
-          ))}
-          <g transform="translate(405 25) rotate(10 60 70)">
-            <rect
-              width="105"
-              height="130"
-              rx="15"
-              fill="#b7aaff"
-              transform="rotate(-22 52 65)"
-            />
-            <rect
-              width="105"
-              height="130"
-              rx="15"
-              fill="#ded7ff"
-              transform="rotate(-11 52 65)"
-            />
-            <rect width="105" height="130" rx="15" fill="white" />
-            <path
-              d="M21 28h37M21 51h62M21 69h62M21 87h33"
-              stroke="#aa99ff"
-              strokeWidth="7"
-              strokeLinecap="round"
-            />
-            <circle
-              cx="97"
-              cy="105"
-              r="30"
-              fill="#4936d2"
-              stroke="#c9beff"
-              strokeWidth="4"
-            />
-            <path
-              d="M84 105l9 9 17-20"
-              stroke="white"
-              strokeWidth="6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </g>
-          {[
-            [340, 65, 1],
-            [560, 40, 0.8],
-            [321, 125, 0.5],
-            [587, 112, 0.45],
-          ].map(([x, y, s]) => (
-            <path
-              key={x}
-              transform={"translate(" + x + " " + y + ") scale(" + s + ")"}
-              fill="white"
-              d="M0 -16 Q1 0 16 0 Q0 1 0 16 Q-1 0 -16 0 Q0 -1 0 -16"
-            />
-          ))}
-        </svg>
         <h1>Dashboard</h1>
         <p className="text-indigo-100 mt-1.5 mb-5">
           Track how closely your project matches the BRD.
@@ -112,23 +54,34 @@ export default function Dashboard() {
           </Link>
         </Button>
       </section>
+      {!data.analysis_runs && !data.total_projects ? (
+        <section className="card">
+          <h2>No workspace data yet</h2>
+          <p>Create a project, upload a BRD, and run an analysis to populate this dashboard.</p>
+        </section>
+      ) : null}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-        {["Total Requirements", ...statuses].map((label, i) => (
+        {[
+          ["Projects", data.total_projects],
+          ["BRDs", data.total_documents],
+          ["Requirements", data.total_requirements],
+          ["Analyses", data.analysis_runs],
+        ].map(([label, value], i) => (
           <StatCard
-            key={label}
-            label={label}
-            value={[items.length, ...counts][i]}
-            color={["#6954ed", ...colors][i]}
+            key={String(label)}
+            label={String(label)}
+            value={Number(value)}
+            color={["#6954ed", "#10b981", "#f6ad24", "#f45372"][i]}
             Icon={[ListChecks, CircleCheck, Clock3, CircleX][i]}
           />
         ))}
       </div>
       <div className="grid gap-5 md:grid-cols-[.9fr_1.1fr]">
-        <CoverageGauge value={run.coverage} />
-        <Breakdown counts={counts} total={items.length} />
+        <CoverageGauge value={data.latest_coverage ?? 0} />
+        <Breakdown counts={counts} total={total} />
       </div>
       <div className="grid gap-5 xl:grid-cols-[.9fr_1.1fr]">
-        <Modules data={modules} />
+        <Modules data={data.modules} />
         <section className="card p-0 overflow-hidden">
           <h2 className="p-5">Recent Analysis Runs</h2>
           <div className="overflow-auto">
@@ -143,17 +96,17 @@ export default function Dashboard() {
                 </tr>
               </thead>
               <tbody>
-                {runs.map((r) => (
+                {data.recent_runs.map((r) => (
                   <tr key={r.id} className="[&>td]:px-3">
-                    <td>{date(r.date)}</td>
-                    <td className="max-w-44 truncate" title={r.brd}>
+                    <td>{date(r.created_at)}</td>
+                    <td className="max-w-44 truncate" title={r.brd_name || ""}>
                       <FileText
                         size={15}
                         className="inline text-indigo-500 mr-1"
                       />
-                      {r.brd}
+                      {r.brd_name || "Untitled BRD"}
                     </td>
-                    <td>{r.coverage}%</td>
+                    <td>{r.coverage ?? 0}%</td>
                     <td>
                       <StatusBadge value={r.status} />
                     </td>

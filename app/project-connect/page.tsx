@@ -10,12 +10,14 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { toast } from "sonner";
-import type { Project, Connection } from "@/types";
+import type { Connection } from "@/types";
 import { projectService } from "@/services";
 import { useData } from "@/hooks/useData";
 import { useProject } from "@/components/layout/Shell";
 import { Button } from "@/components/ui/button";
 import { PageHeader, Loading } from "@/components/ui";
+import { ApiError } from "@/lib/api";
+
 function FileTree({ tree }: { tree: Connection["tree"] }) {
   return (
     <div className="mt-4 font-mono text-sm">
@@ -36,39 +38,39 @@ function FileTree({ tree }: { tree: Connection["tree"] }) {
     </div>
   );
 }
-const fields = {
-  name: "Project Name",
-  path: "Local Folder Path",
-  frontend: "Frontend URL",
-  backend: "Backend URL",
-};
+
 export default function Connect() {
-  const data = useData(projectService.get),
+  const loaded = useData(projectService.get),
     [busy, set] = useState(false),
     [result, save] = useState<Connection>(),
     [error, fail] = useState(""),
+    [snapshot, setSnapshot] = useState<File>(),
     { update, brd } = useProject();
-  if (!data) return <Loading />;
+  if (loaded.loading) return <Loading />;
+  if (loaded.error || !loaded.data)
+    return (
+      <section className="card">
+        <h1>Project connection unavailable</h1>
+        <p>{loaded.error || "Unable to load projects."}</p>
+      </section>
+    );
+  const data = loaded.data;
   const detected = result ?? data;
   return (
     <>
       <PageHeader
         title="Project Connect"
-        sub="Test your local project before uploading a BRD."
+        sub="Create a project and upload a source ZIP. A typed folder path is not readable by the API."
       />
       <div className="grid md:grid-cols-[1.3fr_1fr] gap-6 items-start">
         <form
           className="card space-y-5"
           noValidate
-          onChange={() => {
-            save(undefined);
-            fail("");
-          }}
           onSubmit={async (e) => {
             e.preventDefault();
             const form = new FormData(e.currentTarget),
-              read = (k: string) => String(form.get(k)).trim();
-            const p: Project = {
+              read = (k: string) => String(form.get(k) || "").trim();
+            const p = {
               name: read("name"),
               path: read("path"),
               frontend: read("frontend"),
@@ -79,64 +81,75 @@ export default function Connect() {
               toast.error(msg);
             };
             if (!p.name) return invalid("Enter a project name.");
-            if (!/^(?:[a-z]:[\\/]|\/).+/i.test(p.path))
-              return invalid(
-                "Enter an absolute path such as D:/projects/my-app.",
-              );
-            for (const key of ["frontend", "backend"] as const) {
-              if (!URL.canParse(p[key]) || !/^https?:\/\//i.test(p[key]))
-                return invalid("Enter a valid HTTP or HTTPS " + key + " URL.");
-            }
+            if (!snapshot && !detected.snapshotId)
+              return invalid("Upload a source ZIP. The API cannot read a browser folder path.");
             set(true);
             try {
-              const c = await projectService.connect(p);
+              const c = await projectService.connect({ ...p, snapshot });
               save(c);
               update(c.project, brd);
-              toast.success("Project connected");
-            } catch {
-              invalid("Connection failed. Check your project details.");
+              toast.success(
+                c.snapshotId
+                  ? "Project saved and source snapshot uploaded"
+                  : "Project saved. Upload a snapshot before analysis.",
+              );
+            } catch (err) {
+              invalid(
+                err instanceof ApiError
+                  ? err.message
+                  : "Connection failed. Check your project details.",
+              );
             } finally {
               set(false);
             }
           }}
         >
           <h2>Project details</h2>
-          {(Object.keys(fields) as (keyof Project)[]).map((k) => (
-            <label className="block" key={k}>
-              {fields[k]}
-              <input
-                required
-                disabled={busy}
-                name={k}
-                defaultValue={data.project[k]}
-              />
-            </label>
-          ))}
+          <label className="block">
+            Project Name
+            <input required disabled={busy} name="name" defaultValue={data.project.name} />
+          </label>
+          <label className="block">
+            Local Folder Path
+            <input disabled={busy} name="path" defaultValue={data.project.path} />
+          </label>
+          <p className="muted">
+            This path is stored for reference only. Upload a ZIP of the source files for analysis.
+          </p>
+          <label className="block">
+            Frontend URL
+            <input disabled={busy} name="frontend" defaultValue={data.project.frontend} />
+          </label>
+          <label className="block">
+            Backend URL
+            <input disabled={busy} name="backend" defaultValue={data.project.backend} />
+          </label>
+          <label className="block">
+            Source snapshot ZIP
+            <input
+              disabled={busy}
+              type="file"
+              accept=".zip"
+              onChange={(event) => setSnapshot(event.target.files?.[0])}
+            />
+          </label>
           {error && (
             <div role="alert" className="Missing">
               {error}
             </div>
           )}
           <Button disabled={busy}>
-            {busy ? (
-              <LoaderCircle className="animate-spin" />
-            ) : (
-              <Plug size={18} />
-            )}
-            {busy ? "Testing…" : "Test Connection"}
+            {busy ? <LoaderCircle className="animate-spin" /> : <Plug size={18} />}
+            {busy ? "Saving…" : "Save project"}
           </Button>
           {result && (
             <div className="space-y-3 border-t pt-5">
-              {[
-                "Folder found",
-                result.files + " files detected",
-                "Frontend reachable",
-                "Backend reachable",
-              ].map((t) => (
-                <div key={t} className="Matched flex gap-2">
-                  <CircleCheck size={18} />
-                  {t}
-                </div>
+              <div className="Matched flex gap-2">
+                <CircleCheck size={18} />
+                Connection status: {result.project.connectionStatus}
+              </div>
+              {result.notes.map((note) => (
+                <p key={note}>{note}</p>
               ))}
               <Button asChild>
                 <Link href="/brd-upload">
@@ -147,16 +160,14 @@ export default function Connect() {
           )}
         </form>
         <section className="card">
-          <h2>Detected stack</h2>
-          <div className="flex flex-wrap gap-2 mt-4 mb-6">
-            {detected.stack.map((s) => (
-              <span className="badge Low" key={s}>
-                {s}
-              </span>
-            ))}
-          </div>
+          <h2>Indexed snapshot</h2>
+          <p className="mt-4">{detected.files} source files available</p>
           <h2 className="border-t pt-5">File tree preview</h2>
-          <FileTree tree={detected.tree} />
+          {Object.keys(detected.tree).length ? (
+            <FileTree tree={detected.tree} />
+          ) : (
+            <p className="mt-4">No snapshot has been uploaded yet.</p>
+          )}
         </section>
       </div>
     </>

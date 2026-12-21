@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { CloudUpload } from "lucide-react";
 export function UploadDropzone({ select }: { select: (file: File) => void }) {
   const [drag, set] = useState(false),
@@ -45,27 +45,26 @@ export function UploadDropzone({ select }: { select: (file: File) => void }) {
 export function StepProgress({
   steps,
   done = false,
+  current,
+  progress,
 }: {
   steps: string[];
   done?: boolean;
+  current?: string;
+  progress?: number;
 }) {
-  const [step, set] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(
-      () => set((i) => Math.min(i + 1, steps.length - 1)),
-      700,
-    );
-    return () => clearInterval(timer);
-  }, [steps.length]);
+  const index = Math.max(
+    0,
+    steps.findIndex((step) => step === current),
+  );
+  const width = done ? 100 : (progress ?? ((index + 1) * 100) / steps.length);
   return (
     <div role="status">
-      <strong>{done ? "Done" : steps[step] + "…"}</strong>
+      <strong>{done ? "Done" : current || steps[0]}</strong>
       <div className="rounded-full h-2 bg-indigo-500/15 mt-3">
         <div
           className="rounded-full bg-indigo-500 h-full transition-all duration-500"
-          style={{
-            width: (done ? 100 : ((step + 0.65) * 100) / steps.length) + "%",
-          }}
+          style={{ width: `${Math.min(width, 100)}%` }}
         />
       </div>
     </div>

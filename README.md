@@ -1,30 +1,49 @@
 # BRD Compare AI
 
-Local Next.js App Router frontend for comparing a leave management BRD with an existing project. Use Node.js 24 and npm.
+Next.js frontend for RealityCheck AI. The UI talks only to the main FastAPI backend. It does not call the AI service and it does not use fixture data for product records.
 
-```sh
+## Setup
+
+```powershell
+cd C:\Users\HP\Desktop\Projects\synmole-app
 npm install
+Copy-Item .env.example .env.local
+```
+
+`.env.local` should contain:
+
+```env
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
+```
+
+Do not put database URLs, JWT secrets, or the AI service key in any `NEXT_PUBLIC_*` variable.
+
+## Run
+
+Start `synmole-api` on port 8000 and `synmole-ai` on port 8001 first.
+
+```powershell
 npm run dev
 ```
 
-Open http://localhost:3000. The root redirects to /dashboard. Run `npm run build` to verify production compilation.
+Open http://localhost:3000. Unauthenticated users are redirected to `/login`.
 
-## Try a comparison
+```powershell
+npm run build
+npx tsc --noEmit
+```
 
-Select Run New Analysis, test the prefilled connection, continue to BRD Upload and select a nonempty PDF or DOCX. Start Comparison opens the report after five simulated stages. Open a result to view evidence. Requirements supports sorting, pagination and combined filters.
+## Workflow
 
-All connection results, extracted content, code evidence and localhost previews are simulated. The app never reads project directories, sends files or calls the supplied URLs. Export displays a toast. The current project and five latest runs are stored in sessionStorage. Close the tab to reset. Each document uses the same sample analysis. Coverage is rounded from (matched + partial × 0.5) / total × 100. Module coverage uses the same rule.
+1. Register or sign in.
+2. Create a project and upload a source ZIP on Project Connect. A typed local folder path is stored for reference only.
+3. Upload a PDF or DOCX BRD. The API stores the file, then extracts requirements.
+4. Start Comparison to queue an analysis job. Progress comes from job polling.
+5. Review requirements, evidence, and the report. Refreshing the browser reloads persisted records.
 
-## Structure
+## Honest limitations
 
-- app/ contains routes, root layout and Tailwind styles
-- components/ contains layout, charts, reusable UI including a customized shadcn-style Button, report, requirement and upload views
-- hooks/ contains asynchronous loading logic
-- data/ contains typed fixtures
-- services/ implements the mock API boundary
-- types/ defines request and response models
-- lib/ contains shared display constants and utilities
-
-## FastAPI integration
-
-Keep NEXT_PUBLIC_USE_MOCK=true in .env.local while using fixtures. Implement the service methods in services/index.ts using fetch and api.base, following API_CONTRACT.md. Branch on api.mock if keeping both implementations. Set NEXT_PUBLIC_API_BASE_URL to the FastAPI origin and NEXT_PUBLIC_USE_MOCK=false after implementation. Restart Next.js. The flag alone does not install a network client. These values are public. Allow the frontend origin in FastAPI CORS settings. Keep the project backend URL separate from the comparison service origin.
+- Email verification and password reset are unavailable because no email provider is configured.
+- PDF export is not implemented. JSON export downloads the persisted report.
+- Without a configured AI provider, classification stays evidence-conservative and typically returns `UNVERIFIED` or `MISSING`.
+- Localhost runtime checks are not performed.

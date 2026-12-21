@@ -9,7 +9,7 @@ export function RequirementCard({ item: r }: { item: Requirement }) {
       style={{ borderLeftColor: colors[statuses.indexOf(r.status)] }}
     >
       <summary>
-        <span className="muted mr-3">{r.id}</span>
+        <span className="muted mr-3">{r.key}</span>
         <strong className="mr-4">{r.title}</strong>
         <StatusBadge value={r.status} />
       </summary>

@@ -19,7 +19,7 @@ export function useFilters(items: Requirement[], report = false) {
       (!module || module === r.module) &&
       (!status || status === r.status) &&
       (!priority || priority === r.priority) &&
-      [r.id, r.title, r.description]
+      [r.key, r.title, r.description]
         .join(" ")
         .toLowerCase()
         .includes(q.trim().toLowerCase()),
@@ -72,7 +72,9 @@ export function RequirementTable({ items }: { items: Requirement[] }) {
       (field === "priority"
         ? ["High", "Medium", "Low"].indexOf(a.priority) -
           ["High", "Medium", "Low"].indexOf(b.priority)
-        : a[field].localeCompare(b[field])),
+        : (field === "id" ? a.key : a[field]).localeCompare(
+            field === "id" ? b.key : b[field],
+          )),
   );
   return (
     <div className="card p-0 overflow-hidden">
@@ -126,7 +128,7 @@ export function RequirementTable({ items }: { items: Requirement[] }) {
                         className="text-[var(--accent)] font-semibold"
                         href={"/requirements/" + r.id}
                       >
-                        {r.id}
+                        {r.key}
                       </Link>
                     </td>
                     <td>{r.title}</td>

@@ -15,23 +15,23 @@ import { Button } from "@/components/ui/button";
 export default function Detail() {
   const { id } = useParams<{ id: string }>(),
     load = useCallback(() => requirementService.get(id), [id]),
-    r = useData(load),
-    list = useData(requirementService.list);
-  if (r === undefined || !list) return <Loading />;
+    { data: r, loading } = useData(load),
+    listState = useData(requirementService.list);
+  if (loading || listState.loading) return <Loading />;
   if (!r)
     return (
       <Link href="/requirements">
         Requirement unavailable. Return to requirements →
       </Link>
     );
-  const index = list.findIndex((v) => v.id === id),
-    check = r.localhostCheck;
+  const list = listState.data || [];
+  const index = list.findIndex((v) => v.id === r.id);
   return (
     <>
       <Link className="text-[var(--accent)]" href="/requirements">
         ← Requirements
       </Link>
-      <PageHeader title={r.title} sub={id + " · " + r.module}>
+      <PageHeader title={r.title} sub={r.key + " · " + r.module}>
         <div className="flex gap-2">
           <PriorityBadge value={r.priority} />
           <StatusBadge value={r.status} />
@@ -48,46 +48,47 @@ export default function Detail() {
           </section>
         ))}
       </div>
+      <section className="card space-y-3">
+        <h2>Acceptance criteria</h2>
+        {r.acceptanceCriteria.length ? (
+          <ul className="list-disc pl-5">
+            {r.acceptanceCriteria.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        ) : (
+          <p>No acceptance criteria were extracted.</p>
+        )}
+        <p className="muted">
+          Source: {r.sourceReference.section || "section unavailable"}
+          {r.sourceReference.page ? ` · page ${r.sourceReference.page}` : ""}
+        </p>
+      </section>
       <section className="card space-y-4">
         <h2>Evidence</h2>
         {r.evidence.length ? (
           r.evidence.map((e) => (
-            <div key={e.filePath}>
+            <div key={e.filePath + e.lineStart}>
               <p className="mb-2">
-                {e.filePath} · Lines {e.lineStart}–{e.lineEnd}
+                {e.filePath} · Lines {e.lineStart}–{e.lineEnd} ·{" "}
+                {e.verificationStatus}
               </p>
               <CodeSnippet code={e.snippet} />
             </div>
           ))
         ) : (
-          <p>No matching route or source file was found. {r.aiReason}</p>
+          <p>No verified source evidence is available. {r.aiReason}</p>
         )}
       </section>
-      <section className="card grid sm:grid-cols-2 gap-6">
-        <div className="space-y-3">
-          <h2>Localhost Check</h2>
-          <p>{check.url}</p>
-          <strong>Page found · {check.found ? "Yes" : "No"}</strong>
-          <p>{check.note}</p>
-        </div>
-        <div className="border rounded-xl overflow-hidden">
-          <div className="bg-indigo-500/10 px-4 py-2 muted">
-            ● ● ●　 Screenshot preview
-          </div>
-          <div className="flex h-28 gap-3 p-3">
-            {check.found ? (
-              <>
-                <div className="bg-indigo-500/15 w-1/4 rounded" />
-                <div className="grow space-y-2">
-                  <div className="h-4 bg-indigo-500/20 w-1/2 rounded" />
-                  <div className="h-14 rounded bg-indigo-500/10" />
-                </div>
-              </>
-            ) : (
-              <p className="m-auto">404 · Page unavailable</p>
-            )}
-          </div>
-        </div>
+      <section className="card space-y-3">
+        <h2>Runtime verification</h2>
+        <p>
+          Static source inspection is not runtime verification. Localhost checks
+          are not performed by this analysis.
+        </p>
+        {r.limitations.map((item) => (
+          <p key={item}>{item}</p>
+        ))}
       </section>
       <div className="flex justify-between">
         {[-1, 1].map((d) => {
@@ -96,7 +97,7 @@ export default function Detail() {
           return other ? (
             <Button key={d} variant="outline" asChild>
               <Link href={"/requirements/" + other.id}>
-                {label} · {other.id}
+                {label} · {other.key}
               </Link>
             </Button>
           ) : (
